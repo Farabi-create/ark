@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image & Video Aspect Ratio Changer</title>
+    <meta name="description" content="Free online tool to change aspect ratio of images and videos. Supports 1:1, 16:9, 4:3, 9:16 and custom ratios with cover/contain fit modes.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --card-border: rgba(255, 255, 255, 0.1);
+            --accent-color: #3b82f6;
+            --accent-hover: #2563eb;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --danger: #ef4444;
+            --success: #22c55e;
+            --glass-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            background-image:
+                radial-gradient(circle at 10% 20%, rgba(59, 130, 246, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(139, 92, 246, 0.15) 0%, transparent 40%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            line-height: 1.5;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            flex: 1;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            margin-bottom: 1rem;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        h1 {
+            font-size: clamp(2rem, 5vw, 3rem);
+            font-weight: 800;
+            background: linear-gradient(135deg, #60a5fa 0%, #c084fc 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.05em;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            font-weight: 400;
+        }
+
+        /* Card Styles */
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            box-shadow: var(--glass-shadow);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* Upload Section */
+        .upload-area {
+            position: relative;
+            border: 2px dashed var(--card-border);
+            border-radius: 1rem;
+            padding: 4rem 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.02);
+            overflow: hidden;
+        }
+
+        .upload-area:hover {
+            border-color: var(--accent-color);
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .upload-area.drag-over {
+            border-color: var(--success);
+            background: rgba(34, 197, 94, 0.05);
+            transform: scale(1.01);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            filter: drop-shadow(0 0 10px rgba(59, 130, 246, 0.3));
+        }
+
+        .upload-text {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .upload-hint {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        /* Workspace Grid */
+        .workspace {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s ease;
+            display: none;
+        }
+
+        .workspace.active {
+            opacity: 1;
+            transform: translateY(0);
+            display: grid;
+        }
+
+        @media (min-width: 900px) {
+            .workspace {
+                grid-template-columns: 300px 1fr;
+            }
+        }
+
+        /* Controls Sidebar */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        label {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        select,
+        input[type="number"],
+        input[type="text"] {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--card-border);
+            border-radius: 0.75rem;
+            padding: 1rem;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 1rem;
+            transition: all 0.2s;
+            outline: none;
+        }
+
+        select:focus,
+        input:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+        }
+
+        option {
+            background: #1e293b;
+        }
+
+        .custom-inputs {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+            display: none;
+        }
+
+        .custom-inputs.show {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .separator {
+            font-weight: bold;
+            color: var(--text-secondary);
+        }
+
+        /* Mode Badge */
+        .mode-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.3rem 0.8rem;
+            border-radius: 2rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+        }
+        .mode-badge.video {
+            background: rgba(139, 92, 246, 0.15);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            color: #c084fc;
+        }
+        .mode-badge.image {
+            background: rgba(59, 130, 246, 0.15);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            color: #60a5fa;
+        }
+
+        /* Preview Area */
+        .preview-area {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            align-items: center;
+            justify-content: center;
+            min-height: 500px;
+            position: relative;
+        }
+
+        .canvas-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: url('data:image/svg+xml;utf8,<svg width="20" height="20" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="10" height="10" fill="%231e293b"/><rect x="10" y="0" width="10" height="10" fill="%230f172a"/><rect x="0" y="10" width="10" height="10" fill="%230f172a"/><rect x="10" y="10" width="10" height="10" fill="%231e293b"/></svg>');
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.5);
+            padding: 2rem;
+        }
+
+        canvas {
+            max-width: 100%;
+            max-height: 60vh;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            border-radius: 4px;
+            transition: all 0.3s ease;
+        }
+
+        .image-meta {
+            position: absolute;
+            bottom: 1rem;
+            right: 1rem;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            border: 1px solid var(--card-border);
+            pointer-events: none;
+        }
+
+        /* Buttons */
+        .btn {
+            width: 100%;
+            padding: 1rem;
+            border: none;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            font-size: 1rem;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background: var(--accent-color);
+            color: white;
+            box-shadow: 0 4px 14px 0 rgba(59, 130, 246, 0.39);
+        }
+
+        .btn-primary:not(:disabled):hover {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.23);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+            border: 1px solid var(--card-border);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-danger {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            margin-top: auto;
+        }
+
+        .btn-danger:hover {
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        /* Utils & Animations */
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to   { opacity: 1; }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .toast-container {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+        }
+
+        .toast {
+            background: rgba(30, 41, 59, 0.9);
+            backdrop-filter: blur(10px);
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--card-border);
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .toast.error {
+            border-color: var(--danger);
+        }
+
+        /* Progress Overlay */
+        #progressOverlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.75);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 1rem;
+            z-index: 10;
+            gap: 1rem;
+        }
+
+        #progressOverlay.active {
+            display: flex;
+        }
+
+        #progressLabel {
+            font-weight: 700;
+            font-size: 1.25rem;
+        }
+
+        #progressBarWrap {
+            width: 240px;
+            height: 10px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        #progressBar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-color), #c084fc);
+            transition: width 0.15s;
+            border-radius: 5px;
+        }
+
+        /* Developer Footer */
+        footer {
+            width: 100%;
+            max-width: 1200px;
+            margin-top: 1rem;
+            padding: 1.5rem 2rem;
+            border-top: 1px solid var(--card-border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.4rem;
+            animation: fadeIn 1s ease;
+        }
+
+        .footer-dev {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .footer-dev strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .footer-dev a {
+            color: var(--accent-color);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .footer-dev a:hover {
+            color: #93c5fd;
+            text-decoration: underline;
+        }
+
+        .footer-copy {
+            font-size: 0.75rem;
+            color: rgba(148, 163, 184, 0.5);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Image &amp; Video Aspect Ratio Changer</h1>
+            <p class="subtitle">Transform your images &amp; videos with professional precision</p>
+        </header>
+
+        <!-- Upload Section -->
+        <div id="uploadContainer" class="glass-card">
+            <div class="upload-area" id="dropZone">
+                <div class="upload-icon">✨</div>
+                <div class="upload-text">Drop your image or video here</div>
+                <p class="upload-hint">Supports Images &amp; Videos &nbsp;•&nbsp; Max 500MB</p>
+                <input type="file" id="fileInput" accept="image/*,video/*">
+            </div>
+        </div>
+
+        <!-- Main Workspace -->
+        <main class="workspace glass-card" id="workspace">
+
+            <!-- Sidebar Controls -->
+            <aside class="sidebar">
+                <!-- Mode badge -->
+                <div id="modeBadge" class="mode-badge image">🖼️ Image Mode</div>
+
+                <div class="control-group">
+                    <label for="aspectRatio">Aspect Ratio</label>
+                    <select id="aspectRatio">
+                        <option value="1:1">1:1 (Square)</option>
+                        <option value="16:9">16:9 (Landscape)</option>
+                        <option value="4:3">4:3 (Standard)</option>
+                        <option value="9:16">9:16 (Story / Reel)</option>
+                        <option value="3:4">3:4 (Portrait)</option>
+                        <option value="21:9">21:9 (Cinematic)</option>
+                        <option value="custom">Custom Ratio</option>
+                    </select>
+
+                    <div class="custom-inputs" id="customInputs">
+                        <input type="number" id="customW" placeholder="W" min="1" value="16">
+                        <span class="separator">:</span>
+                        <input type="number" id="customH" placeholder="H" min="1" value="9">
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Fit Mode</label>
+                    <select id="fitMode">
+                        <option value="cover">Cover (Crop to fill)</option>
+                        <option value="contain">Contain (Letterbox)</option>
+                    </select>
+                </div>
+
+                <div style="flex-grow: 1;"></div>
+
+                <div class="control-group">
+                    <button id="downloadBtn" class="btn btn-primary">
+                        <span id="btnText">Download</span>
+                        <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                    </button>
+                    <button id="resetBtn" class="btn btn-danger">
+                        ✕ New File
+                    </button>
+                </div>
+            </aside>
+
+            <!-- Preview -->
+            <div class="preview-area">
+                <div class="canvas-container">
+                    <canvas id="mainCanvas"></canvas>
+                    <video id="hiddenVideo" style="display:none;" muted playsinline crossorigin="anonymous"></video>
+                </div>
+
+                <!-- Progress Overlay (shown during video export) -->
+                <div id="progressOverlay">
+                    <div id="progressLabel">Processing Video…</div>
+                    <div id="progressBarWrap">
+                        <div id="progressBar"></div>
+                    </div>
+                    <div id="progressPercent" style="font-size:0.9rem; color:var(--text-secondary);">0%</div>
+                </div>
+
+                <div class="image-meta" id="imageMeta">Original: — &nbsp;|&nbsp; New: —</div>
+            </div>
+
+        </main>
+    </div><!-- /.container -->
+
+    <!-- Developer Footer -->
+    <footer>
+        <div class="footer-dev">
+            Developed by <strong>Farabi & rihN </strong> &nbsp;·&nbsp;
+            <a href="mailto:rfarabi99@gmail.com">rfarabi99@gmail.com</a>
+        </div>
+        <div class="footer-copy">© 2025 Image &amp; Video Aspect Ratio Changer. Free to use.</div>
+    </footer>
+
+    <!-- Toast Notification -->
+    <div class="toast-container">
+        <div id="toast" class="toast">Notification</div>
+    </div>
+
+    <script>
+        // ─── DOM Elements ────────────────────────────────────────────────────────
+        const dropZone        = document.getElementById('dropZone');
+        const fileInput       = document.getElementById('fileInput');
+        const uploadContainer = document.getElementById('uploadContainer');
+        const workspace       = document.getElementById('workspace');
+        const canvas          = document.getElementById('mainCanvas');
+        const ctx             = canvas.getContext('2d');
+        const hiddenVideo     = document.getElementById('hiddenVideo');
+        const progressOverlay = document.getElementById('progressOverlay');
+        const progressBar     = document.getElementById('progressBar');
+        const progressPercent = document.getElementById('progressPercent');
+        const progressLabel   = document.getElementById('progressLabel');
+        const btnText         = document.getElementById('btnText');
+        const modeBadge       = document.getElementById('modeBadge');
+
+        // Controls
+        const aspectRatioSelect = document.getElementById('aspectRatio');
+        const customInputs      = document.getElementById('customInputs');
+        const customW           = document.getElementById('customW');
+        const customH           = document.getElementById('customH');
+        const fitModeSelect     = document.getElementById('fitMode');
+        const downloadBtn       = document.getElementById('downloadBtn');
+        const resetBtn          = document.getElementById('resetBtn');
+        const imageMeta         = document.getElementById('imageMeta');
+
+        // ─── State ───────────────────────────────────────────────────────────────
+        let currentImage     = null;
+        let isVideo          = false;
+        let originalFileName = 'file';
+        let originalType     = 'image/png';
+        let previewAnimId    = null;   // rAF id for live video preview
+        let isExporting      = false;
+
+        // ─── Upload Events ───────────────────────────────────────────────────────
+        dropZone.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', e => { if (e.target.files.length) handleFile(e.target.files[0]); });
+
+        dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+        dropZone.addEventListener('drop', e => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+        });
+
+        // ─── Control Events ──────────────────────────────────────────────────────
+        aspectRatioSelect.addEventListener('change', () => {
+            customInputs.classList.toggle('show', aspectRatioSelect.value === 'custom');
+            scheduleRender();
+        });
+
+        [customW, customH].forEach(inp => inp.addEventListener('input', scheduleRender));
+        fitModeSelect.addEventListener('change', scheduleRender);
+        resetBtn.addEventListener('click', resetApp);
+        downloadBtn.addEventListener('click', handleDownload);
+
+        // ─── File Handling ───────────────────────────────────────────────────────
+        function handleFile(file) {
+            const isImg = file.type.startsWith('image/');
+            const isVid = file.type.startsWith('video/');
+
+            if (!isImg && !isVid) {
+                showToast('Please upload a valid image or video file.', true);
+                return;
+            }
+
+            originalFileName = file.name.replace(/\.[^.]+$/, '') || 'file';
+            originalType = file.type;
+            isVideo = isVid;
+
+            stopPreviewLoop();
+
+            const reader = new FileReader();
+            reader.onload = e => {
+                if (isVideo) {
+                    hiddenVideo.src = e.target.result;
+                    hiddenVideo.load();
+                    hiddenVideo.onloadedmetadata = () => {
+                        hiddenVideo.currentTime = 0;
+                    };
+                    hiddenVideo.onseeked = () => {
+                        initializeWorkspace();
+                    };
+                } else {
+                    const img = new Image();
+                    img.onload = () => {
+                        currentImage = img;
+                        initializeWorkspace();
+                    };
+                    img.src = e.target.result;
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function initializeWorkspace() {
+            uploadContainer.classList.add('hidden');
+            workspace.classList.add('active');
+
+            if (isVideo) {
+                modeBadge.textContent = '🎬 Video Mode';
+                modeBadge.className = 'mode-badge video';
+                btnText.textContent = 'Export Video';
+                startPreviewLoop();
+            } else {
+                modeBadge.textContent = '🖼️ Image Mode';
+                modeBadge.className = 'mode-badge image';
+                btnText.textContent = 'Download Image';
+                renderImage();
+            }
+        }
+
+        function resetApp() {
+            stopPreviewLoop();
+
+            if (hiddenVideo.src) {
+                hiddenVideo.pause();
+                hiddenVideo.removeAttribute('src');
+                hiddenVideo.load();
+            }
+
+            currentImage = null;
+            isVideo = false;
+            isExporting = false;
+            fileInput.value = '';
+
+            workspace.classList.remove('active');
+            uploadContainer.classList.remove('hidden');
+            downloadBtn.disabled = false;
+            resetBtn.disabled = false;
+            progressOverlay.classList.remove('active');
+            progressBar.style.width = '0%';
+        }
+
+        // ─── Dimensions ──────────────────────────────────────────────────────────
+        function getTargetDimensions() {
+            const srcW = isVideo ? hiddenVideo.videoWidth  : currentImage.width;
+            const srcH = isVideo ? hiddenVideo.videoHeight : currentImage.height;
+
+            let ratioW, ratioH;
+
+            if (aspectRatioSelect.value === 'custom') {
+                ratioW = parseFloat(customW.value) || 1;
+                ratioH = parseFloat(customH.value) || 1;
+            } else {
+                [ratioW, ratioH] = aspectRatioSelect.value.split(':').map(Number);
+            }
+
+            const targetRatio = ratioW / ratioH;
+            const sourceRatio = srcW / srcH;
+
+            let targetW, targetH;
+            if (sourceRatio > targetRatio) {
+                targetH = srcH;
+                targetW = Math.round(srcH * targetRatio);
+            } else {
+                targetW = srcW;
+                targetH = Math.round(srcW / targetRatio);
+            }
+
+            return { width: targetW, height: targetH };
+        }
+
+        // ─── Rendering ───────────────────────────────────────────────────────────
+        function scheduleRender() {
+            if (isVideo) {
+                if (!previewAnimId) startPreviewLoop();
+            } else {
+                renderImage();
+            }
+        }
+
+        function renderImage() {
+            if (!currentImage) return;
+            const dims = getTargetDimensions();
+            canvas.width  = dims.width;
+            canvas.height = dims.height;
+            drawContent(currentImage, false);
+            updateMeta(currentImage.width, currentImage.height);
+        }
+
+        function startPreviewLoop() {
+            if (previewAnimId) return;
+            function loop() {
+                if (!isVideo) return;
+                renderVideoFrame();
+                previewAnimId = requestAnimationFrame(loop);
+            }
+            previewAnimId = requestAnimationFrame(loop);
+        }
+
+        function stopPreviewLoop() {
+            if (previewAnimId) {
+                cancelAnimationFrame(previewAnimId);
+                previewAnimId = null;
+            }
+        }
+
+        function renderVideoFrame() {
+            const dims = getTargetDimensions();
+            if (canvas.width !== dims.width || canvas.height !== dims.height) {
+                canvas.width  = dims.width;
+                canvas.height = dims.height;
+            }
+            drawContent(hiddenVideo, true);
+            updateMeta(hiddenVideo.videoWidth, hiddenVideo.videoHeight);
+        }
+
+        function drawContent(source, isVid) {
+            const mode = fitModeSelect.value;
+            const srcW = isVid ? source.videoWidth  : source.width;
+            const srcH = isVid ? source.videoHeight : source.height;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (mode === 'contain') {
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+
+            let scale;
+            if (mode === 'contain') {
+                scale = Math.min(canvas.width / srcW, canvas.height / srcH);
+            } else {
+                scale = Math.max(canvas.width / srcW, canvas.height / srcH);
+            }
+
+            const x = (canvas.width  - srcW * scale) / 2;
+            const y = (canvas.height - srcH * scale) / 2;
+
+            ctx.save();
+            if (mode === 'cover') {
+                ctx.beginPath();
+                ctx.rect(0, 0, canvas.width, canvas.height);
+                ctx.clip();
+            }
+            ctx.drawImage(source, x, y, srcW * scale, srcH * scale);
+            ctx.restore();
+        }
+
+        function updateMeta(w, h) {
+            imageMeta.innerHTML =
+                `Original: ${w}×${h}&nbsp;|&nbsp; Target: ${canvas.width}×${canvas.height}`;
+        }
+
+        // ─── Download / Export ───────────────────────────────────────────────────
+        function handleDownload() {
+            if (isExporting) return;
+            if (isVideo) exportVideo();
+            else downloadImage();
+        }
+
+        function downloadImage() {
+            if (!currentImage) return;
+
+            renderImage(); // ensure canvas is up to date
+
+            const ratioLabel = aspectRatioSelect.value === 'custom'
+                ? `${customW.value}-${customH.value}`
+                : aspectRatioSelect.value.replace(':', '-');
+
+            // Normalise jpeg → jpg for the extension
+            let ext = (originalType.split('/')[1] || 'png').toLowerCase();
+            if (ext === 'jpeg') ext = 'jpg';
+
+            const link = document.createElement('a');
+            link.download = `${originalFileName}_${ratioLabel}.${ext}`;
+            link.href = canvas.toDataURL(originalType, 0.92);
+            link.click();
+            showToast('✅ Image downloaded!');
+        }
+
+        // ─── Video Export via MediaRecorder ──────────────────────────────────────
+        async function exportVideo() {
+            if (!hiddenVideo.src) return;
+
+            isExporting = true;
+            downloadBtn.disabled = true;
+            resetBtn.disabled = true;
+            progressOverlay.classList.add('active');
+            progressBar.style.width = '0%';
+            progressPercent.textContent = '0%';
+            progressLabel.textContent = 'Processing Video…';
+
+            // ── Audio via Web Audio API ──────────────────────────────────────────
+            // The video element stays MUTED during export.
+            // Audio is routed: videoElement → AudioContext → MediaStreamDestination
+            // so it gets captured without playing through the speakers.
+            let audioCtx, audioSource, audioDest;
+            let hasAudio = false;
+            try {
+                audioCtx    = new (window.AudioContext || window.webkitAudioContext)();
+                audioSource = audioCtx.createMediaElementSource(hiddenVideo);
+                audioDest   = audioCtx.createMediaStreamDestination();
+                audioSource.connect(audioDest); // capture path only — NOT to speakers
+                hasAudio = true;
+            } catch(err) {
+                console.warn('Audio capture unavailable:', err);
+            }
+
+            // ── Canvas stream ────────────────────────────────────────────────────
+            const fps = 30;
+            const canvasStream = canvas.captureStream(fps);
+            const tracks = [...canvasStream.getVideoTracks()];
+
+            // FIX: use push() not spread — audioDest.stream.getAudioTracks()[0]
+            // is a single MediaStreamTrack object, not an iterable of tracks.
+            if (hasAudio && audioDest.stream.getAudioTracks().length > 0) {
+                tracks.push(audioDest.stream.getAudioTracks()[0]);
+            }
+
+            const combinedStream = new MediaStream(tracks);
+
+            // ── Choose best supported MIME type ──────────────────────────────────
+            const mimeTypes = [
+                'video/webm;codecs=vp9,opus',
+                'video/webm;codecs=vp8,opus',
+                'video/webm;codecs=vp9',
+                'video/webm;codecs=vp8',
+                'video/webm',
+            ];
+            let mimeType = '';
+            for (const m of mimeTypes) {
+                if (MediaRecorder.isTypeSupported(m)) { mimeType = m; break; }
+            }
+
+            let recorder;
+            try {
+                recorder = new MediaRecorder(combinedStream, mimeType ? { mimeType } : {});
+            } catch(e) {
+                recorder = new MediaRecorder(combinedStream);
+            }
+
+            const chunks = [];
+            recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+
+            recorder.onstop = () => {
+                const blob = new Blob(chunks, { type: mimeType || 'video/webm' });
+                const url  = URL.createObjectURL(blob);
+                const a    = document.createElement('a');
+                a.href = url;
+                const ratioLabel = aspectRatioSelect.value === 'custom'
+                    ? `${customW.value}-${customH.value}`
+                    : aspectRatioSelect.value.replace(':', '-');
+                a.download = `${originalFileName}_${ratioLabel}.webm`;
+                a.click();
+                URL.revokeObjectURL(url);
+
+                if (audioCtx) audioCtx.close().catch(() => {});
+                downloadBtn.disabled = false;
+                resetBtn.disabled    = false;
+                progressOverlay.classList.remove('active');
+                progressBar.style.width = '0%';
+                isExporting = false;
+
+                showToast('✅ Video exported successfully!');
+                hiddenVideo.currentTime = 0;
+            };
+
+            // ── Playback ─────────────────────────────────────────────────────────
+            hiddenVideo.muted = true; // MUST stay muted — audio goes via Web Audio
+            hiddenVideo.currentTime = 0;
+
+            await new Promise(resolve => {
+                const onSeeked = () => { hiddenVideo.removeEventListener('seeked', onSeeked); resolve(); };
+                hiddenVideo.addEventListener('seeked', onSeeked);
+                if (hiddenVideo.currentTime === 0) resolve();
+            });
+
+            recorder.start(100); // collect data every 100 ms
+
+            function exportFrame() {
+                if (hiddenVideo.paused || hiddenVideo.ended) return;
+                renderVideoFrame();
+                const progress = hiddenVideo.duration
+                    ? (hiddenVideo.currentTime / hiddenVideo.duration) * 100 : 0;
+                progressBar.style.width     = `${progress.toFixed(1)}%`;
+                progressPercent.textContent = `${Math.round(progress)}%`;
+                requestAnimationFrame(exportFrame);
+            }
+
+            hiddenVideo.onended = () => {
+                setTimeout(() => recorder.stop(), 200);
+            };
+
+            try {
+                await hiddenVideo.play();
+                exportFrame();
+            } catch(err) {
+                showToast('Playback failed. Try a different video format.', true);
+                recorder.stop();
+                downloadBtn.disabled = false;
+                resetBtn.disabled    = false;
+                progressOverlay.classList.remove('active');
+                isExporting = false;
+            }
+        }
+
+        // ─── Toast ───────────────────────────────────────────────────────────────
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.toggle('error', isError);
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3500);
+        }
+    </script>
+</body>
+
+</html>
